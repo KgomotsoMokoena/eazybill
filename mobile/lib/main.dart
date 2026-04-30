@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:file_picker/file_picker.dart';
@@ -39,53 +41,34 @@ class _WebViewDemoState extends State<WebViewDemo> {
   void initState() {
     super.initState();
 
-    // 1. Initialize the main WebViewController
     _controller = WebViewController();
 
-    // 2. Apply common configuration and the file selector setup
-    _controller
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onProgress: (int progress) {
-            debugPrint('WebView is loading (progress: $progress%)');
+    // 1. Mobile-only settings
+    if (!kIsWeb) {
+      _controller
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..setNavigationDelegate(
+          NavigationDelegate(
+            onProgress: (int progress) => debugPrint('Loading: $progress%'),
+            onPageStarted: (String url) => debugPrint('Page started: $url'),
+            onPageFinished: (String url) {
+              _setupFileSelectionHandler(_controller);
+            },
+            onWebResourceError: (WebResourceError error) => debugPrint('Error: ${error.description}'),
+          ),
+        )
+        ..addJavaScriptChannel(
+          'Toaster',
+          onMessageReceived: (JavaScriptMessage message) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(message.message)),
+            );
           },
-          onPageStarted: (String url) {
-            debugPrint('Page started loading: $url');
-          },
-          onPageFinished: (String url) {
-            // 3. Setup File Selector Handler conditionally after the controller is initialized
-            _setupFileSelectionHandler(_controller);
-            debugPrint('Page finished loading: $url');
-          },
-          onWebResourceError: (WebResourceError error) {
-            debugPrint('''
-              Page resource error:
-              code: ${error.errorCode}
-              description: ${error.description}
-            ''');
-          },
-          onNavigationRequest: (NavigationRequest request) {
-            debugPrint('allowing navigation to ${request.url}');
-            return NavigationDecision.navigate;
-          },
-          onUrlChange: (UrlChange change) {
-            debugPrint('url change to ${change.url}');
-          },
-          onHttpAuthRequest: (HttpAuthRequest request) {
-            debugPrint('HTTP Auth Request: ${request.host}');
-          },
-        ),
-      )
-      ..addJavaScriptChannel(
-        'Toaster', // This is a channel name, you can choose anything
-        onMessageReceived: (JavaScriptMessage message) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(message.message)),
-          );
-        },
-      )
-      ..loadRequest(Uri.parse('https://eazybill.co.za/'));
+        );
+    }
+
+    // 2. Load request works on BOTH Mobile and Web
+    launchUrl(Uri.parse('https://eazybill.co.za/'));
   }
 
   // NOTE: Moved the file selector setup logic outside of initState and simplified the logic.
