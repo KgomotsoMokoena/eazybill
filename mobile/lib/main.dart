@@ -23,12 +23,14 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: WebViewDemo(),
+      home: const WebViewDemo(),
     );
   }
 }
 
 class WebViewDemo extends StatefulWidget {
+  const WebViewDemo({super.key});
+
   @override
   _WebViewDemoState createState() => _WebViewDemoState();
 }
